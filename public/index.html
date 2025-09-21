@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Music Uploader - Login & Player</title>
+  <style>
+    /* minimal styles adapted from previous design */
+    :root{--bg1:#081124;--bg2:#0b2233;--card:rgba(255,255,255,0.04);--muted:rgba(255,255,255,0.7)}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,var(--bg1),var(--bg2));color:white;display:flex;align-items:center;justify-content:center;padding:20px}
+    .app{width:1000px;max-width:100%;display:grid;grid-template-columns:1fr 360px;gap:20px;border-radius:16px;padding:20px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 12px 40px rgba(0,0,0,0.6)}
+    .panel{padding:14px;border-radius:12px;background:transparent}
+    .card{padding:12px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+    input,button,select{font-size:14px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:white}
+    .muted{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;align-items:center}
+    .playlist{max-height:420px;overflow:auto;margin-top:10px}
+    .item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.01)}
+    .hidden{display:none}
+    .center{display:flex;align-items:center;justify-content:center}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel">
+      <!-- Auth area -->
+      <div id="authBox" class="card">
+        <h2 id="authTitle">Đăng nhập</h2>
+        <div id="authForms">
+          <!-- Login -->
+          <div id="loginForm">
+            <label>Username</label><br><input id="loginUser" /><br><br>
+            <label>Password</label><br><input id="loginPass" type="password" /><br><br>
+            <div class="controls">
+              <button id="btnLogin">Đăng nhập</button>
+              <button id="btnShowRegister">Tạo tài khoản</button>
+              <button id="btnForgot">Quên mật khẩu</button>
+            </div>
+            <div id="loginMsg" class="muted"></div>
+          </div>
+
+          <!-- Register -->
+          <div id="registerForm" class="hidden">
+            <label>Username</label><br><input id="regUser" /><br><br>
+            <label>Password</label><br><input id="regPass" type="password" /><br><br>
+            <label>Security (mật khẩu bảo mật để khôi phục)</label><br><input id="regSec" /><br><br>
+            <div class="controls">
+              <button id="btnRegister">Đăng ký</button>
+              <button id="btnShowLogin">Về đăng nhập</button>
+            </div>
+            <div id="regMsg" class="muted"></div>
+          </div>
+
+          <!-- Forgot -->
+          <div id="forgotForm" class="hidden">
+            <label>Username</label><br><input id="forgotUser" /><br><br>
+            <label>Security (mật khẩu bảo mật)</label><br><input id="forgotSec" /><br><br>
+            <div class="controls">
+              <button id="btnForgotSubmit">Xác minh</button>
+              <button id="btnForgotBack">Quay lại</button>
+            </div>
+            <div id="forgotMsg" class="muted"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Player area when logged in -->
+      <div id="playerBox" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong id="welcomeUser"></strong><div class="muted">Quản lý bài hát cá nhân</div></div>
+          <div><button id="btnLogout">Đăng xuất</button></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div id="uploader" style="border:2px dashed rgba(255,255,255,0.04);padding:12px;border-radius:8px" class="center">
+          <div>
+            <div class="muted">Kéo thả hoặc chọn file (mp4, mp3, m4a)</div>
+            <input id="fileInput" type="file" accept="audio/*,video/mp4,video/*" />
+            <div style="height:8px"></div>
+            <button id="btnUpload">Upload</button>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+        <div>
+          <label><input type="checkbox" id="infiniteLoop" /> Lặp vô hạn</label>
+          <label style="margin-left:12px">Lặp số lần: <input id="repeatCount" type="number" min="0" value="0" style="width:80px" /></label>
+        </div>
+
+        <div style="height:12px"></div>
+        <div>
+          <strong>Playlist</strong>
+          <div class="playlist" id="playlist"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="panel card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#0ea5e9);display:flex;align-items:center;justify-content:center;font-weight:700">MU</div>
+        <div>
+          <h3 style="margin:0">Music Uploader & Player</h3>
+          <div class="muted">Giao diện sáng, lưu bài theo tài khoản, upload & phát, xóa bài</div>
+        </div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <!-- Player controls -->
+      <div id="playControls" class="hidden">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="btnPlay">Play</button>
+          <button id="btnPrev">Prev</button>
+          <button id="btnNext">Next</button>
+          <div style="flex:1">
+            <div style="height:8px;background:rgba(255,255,255,0.03);border-radius:8px;overflow:hidden"><div id="prog" style="height:100%;width:0%;background:linear-gradient(90deg,#7c3aed,#0ea5e9)"></div></div>
+          </div>
+          <label>Vol <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" /></label>
+        </div>
+        <div style="height:8px"></div>
+        <div class="muted">Tip: dùng space để play/pause, mũi tên trái/phải để prev/next</div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <audio id="audio" preload="auto"></audio>
+    </div>
+  </div>
+
+<script>
+  // client-side logic: handle auth + upload + playlist + player
+  const api = (path, opts = {}) => {
+    const url = '/api' + path;
+    const headers = opts.headers || {};
+    if (!opts.skipJson) headers['Accept'] = 'application/json';
+    return fetch(url, { credentials: 'include', ...opts, headers }).then(r => r.json().catch(()=>({})));
+  };
+
+  // DOM
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const forgotForm = document.getElementById('forgotForm');
+  const btnShowRegister = document.getElementById('btnShowRegister');
+  const btnShowLogin = document.getElementById('btnShowLogin');
+  const btnForgot = document.getElementById('btnForgot');
+  const btnForgotBack = document.getElementById('btnForgotBack');
+  const btnLogin = document.getElementById('btnLogin');
+  const btnRegister = document.getElementById('btnRegister');
+  const btnForgotSubmit = document.getElementById('btnForgotSubmit');
+  const authTitle = document.getElementById('authTitle');
+  const authBox = document.getElementById('authBox');
+  const playerBox = document.getElementById('playerBox');
+  const welcomeUser = document.getElementById('welcomeUser');
+  const btnLogout = document.getElementById('btnLogout');
+  const fileInput = document.getElementById('fileInput');
+  const btnUpload = document.getElementById('btnUpload');
+  const playlistEl = document.getElementById('playlist');
+  const audio = document.getElementById('audio');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const infiniteLoop = document.getElementById('infiniteLoop');
+  const repeatCount = document.getElementById('repeatCount');
+  const playControls = document.getElementById('playControls');
+  const prog = document.getElementById('prog');
+  const vol = document.getElementById('vol');
+
+  let tracks = [];
+  let current = -1;
+  let repeatRemaining = 0;
+
+  function showLogin(){ authTitle.textContent='Đăng nhập'; loginForm.classList.remove('hidden'); registerForm.classList.add('hidden'); forgotForm.classList.add('hidden'); }
+  function showRegister(){ authTitle.textContent='Tạo tài khoản'; loginForm.classList.add('hidden'); registerForm.classList.remove('hidden'); forgotForm.classList.add('hidden'); }
+  function showForgot(){ authTitle.textContent='Khôi phục mật khẩu'; loginForm.classList.add('hidden'); registerForm.classList.add('hidden'); forgotForm.classList.remove('hidden'); }
+
+  btnShowRegister.addEventListener('click', showRegister);
+  btnShowLogin.addEventListener('click', showLogin);
+  btnForgot.addEventListener('click', showForgot);
+  btnForgotBack.addEventListener('click', showLogin);
+
+  btnRegister.addEventListener('click', async ()=>{
+    const username = document.getElementById('regUser').value.trim();
+    const password = document.getElementById('regPass').value;
+    const security = document.getElementById('regSec').value;
+    if (!username||!password||!security) return alert('Nhập đủ thông tin');
+    const res = await api('/register', { method:'POST', skipJson:false, body: JSON.stringify({username,password,security}), headers:{'Content-Type':'application/json'} });
+    if (res.ok){ welcomeUser.textContent = res.user.username; authBox.classList.add('hidden'); playerBox.classList.remove('hidden'); fetchTracks(); } else alert(res.error || JSON.stringify(res));
+  });
+
+  btnLogin.addEventListener('click', async ()=>{
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    if (!username||!password) return alert('Nhập username + password');
+    const res = await api('/login', { method:'POST', body: JSON.stringify({username,password}), headers:{'Content-Type':'application/json'} });
+    if (res.ok){ welcomeUser.textContent = res.user.username; authBox.classList.add('hidden'); playerBox.classList.remove('hidden'); fetchTracks(); } else alert(res.error || JSON.stringify(res));
+  });
+
+  btnForgotSubmit.addEventListener('click', async ()=>{
+    const username = document.getElementById('forgotUser').value.trim();
+    const security = document.getElementById('forgotSec').value;
+    if (!username||!security) return alert('Nhập username + security');
+    const res = await api('/forgot', { method:'POST', body: JSON.stringify({username,security}), headers:{'Content-Type':'application/json'} });
+    if (res.ok){ // prompt to set new password
+      const newPass = prompt('Nhập mật khẩu mới:');
+      if (!newPass) return alert('Hủy');
+      const r2 = await api('/reset', { method:'POST', body: JSON.stringify({username,security,newPassword:newPass}), headers:{'Content-Type':'application/json'} });
+      if (r2.ok) alert('Đã cập nhật mật khẩu. Vui lòng đăng nhập.');
+      else alert(r2.error || JSON.stringify(r2));
+      showLogin();
+    } else alert(res.error || JSON.stringify(res));
+  });
+
+  btnLogout.addEventListener('click', async ()=>{
+    await api('/logout', { method:'POST' });
+    location.reload();
+  });
+
+  // Upload
+  btnUpload.addEventListener('click', async ()=>{
+    const f = fileInput.files[0];
+    if (!f) return alert('Chọn file');
+    const fd = new FormData();
+    fd.append('file', f);
+    const res = await fetch('/api/upload', { method:'POST', body:fd, credentials:'include' });
+    const data = await res.json().catch(()=>({}));
+    if (data.ok){ fetchTracks(); fileInput.value=''; alert('Upload thành công'); } else alert(data.error || JSON.stringify(data));
+  });
+
+  async function fetchTracks(){
+    const res = await api('/tracks');
+    if (!res.ok) { console.error(res); return; }
+    tracks = res.tracks;
+    renderPlaylist();
+    if (tracks.length>0) {
+      playControls.classList.remove('hidden');
+    } else playControls.classList.add('hidden');
+  }
+
+  function renderPlaylist(){
+    playlistEl.innerHTML = '';
+    tracks.forEach((t, i) => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `<div><strong>${escapeHtml(t.name)}</strong><div class="muted">${t.mime || ''} • ${humanSize(t.size)}</div></div>
+        <div style="display:flex;gap:8px">
+          <button data-i="${i}" class="playBtn">▶</button>
+          <button data-i="${i}" class="delBtn">✖</button>
+        </div>`;
+      playlistEl.appendChild(div);
+    });
+  }
+
+  playlistEl.addEventListener('click', async (e) => {
+    const p = e.target;
+    if (p.classList.contains('playBtn')) {
+      const i = Number(p.dataset.i); current = i; loadCurrent(); audio.play(); btnPlay.textContent='Pause';
+    }
+    if (p.classList.contains('delBtn')) {
+      const i = Number(p.dataset.i);
+      const id = tracks[i].id;
+      if (!confirm('Xóa bài này?')) return;
+      const res = await fetch('/api/tracks/' + id, { method:'DELETE', credentials:'include' });
+      const data = await res.json().catch(()=>({}));
+      if (data.ok) { alert('Đã xóa'); fetchTracks(); } else alert(data.error || JSON.stringify(data));
+    }
+  });
+
+  function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function humanSize(bytes){ if(!bytes) return ''; if (bytes<1024) return bytes+' B'; if (bytes<1024*1024) return (bytes/1024).toFixed(1)+' KB'; return (bytes/1024/1024).toFixed(2)+' MB'; }
+
+  function loadCurrent(){
+    if (current<0 || current>=tracks.length){ audio.pause(); audio.src=''; return; }
+    const t = tracks[current];
+    audio.src = t.url;
+    audio.load();
+    repeatRemaining = Number(repeatCount.value) || 0;
+    document.getElementById('btnPlay').textContent='Pause';
+  }
+
+  btnPlay.addEventListener('click', ()=>{
+    if (!audio.src) return alert('Chưa chọn bài');
+    if (audio.paused) { audio.play(); btnPlay.textContent='Pause'; }
+    else { audio.pause(); btnPlay.textContent='Play'; }
+  });
+  btnPrev.addEventListener('click', ()=>{ if (tracks.length===0) return; current = (current-1+tracks.length)%tracks.length; loadCurrent(); audio.play(); });
+  btnNext.addEventListener('click', ()=>{ if (tracks.length===0) return; current = (current+1)%tracks.length; loadCurrent(); audio.play(); });
+
+  audio.addEventListener('timeupdate', ()=>{ if (!audio.duration) return; const pct = (audio.currentTime/audio.duration)*100; prog.style.width = pct+'%'; });
+  prog.parentElement.addEventListener('click', (e)=>{ const r = prog.parentElement.getBoundingClientRect(); const x = e.clientX - r.left; const pct = x / r.width; if (audio.duration) audio.currentTime = pct * audio.duration; });
+
+  vol.addEventListener('input', ()=>{ audio.volume = vol.value; });
+
+  audio.addEventListener('ended', ()=>{
+    if (infiniteLoop.checked){ audio.currentTime=0; audio.play(); return; }
+    if (Number(repeatCount.value) > 0){ if (repeatRemaining>0){ repeatRemaining--; audio.currentTime=0; audio.play(); return; } }
+    if (tracks.length>0){ current = (current+1)%tracks.length; loadCurrent(); audio.play(); }
+  });
+
+  // keyboard shortcuts
+  window.addEventListener('keydown', (e)=>{
+    if (e.code==='Space' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); btnPlay.click(); }
+    if (e.key==='ArrowRight') btnNext.click();
+    if (e.key==='ArrowLeft') btnPrev.click();
+  });
+
+  // try to auto-detect session: call /api/tracks
+  (async ()=>{
+    try { await fetchTracks(); // if 401 -> not logged (api will not return ok)
+      if (tracks && tracks.length>=0) {
+        // if tracks fetched => assume logged in. We need username for welcome -> call /profile? but our server returns username only on login/register
+        // So just show player box if tracks fetched
+        if (tracks.length>=0){ authBox.classList.add('hidden'); playerBox.classList.remove('hidden'); }
+      }
+    } catch(e){}
+  })();
+
+</script>
+</body>
+</html>
